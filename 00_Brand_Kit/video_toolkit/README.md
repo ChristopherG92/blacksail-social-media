@@ -53,3 +53,4 @@ Each example has its own audio script. See `sfx.py`; it builds float32 audio, wh
 
 ## Changelog
 - 2026-10-12 (W42): added `examples/exception_journey.py`, the "Exception of the Week" reel. It has a tilted ledger with depth of field and a push-in, a camera-follow payment trail with a motion-blurred packet, an exception-workflow timeline and a payoff card. All text sits inside the 192–1536 px safe zone, and the audio function is built in (`python3 exception_journey.py audio out.f32`). Static templates now live in `00_Brand_Kit/social_templates/`.
+- 2026-12-14 (W51): added html_reel_v2.py and sound_v2.py (from the drive) and CHANGELOG.md (full changelog; the drive copy in 00_Brand_Kit/video_toolkit is the backup).
