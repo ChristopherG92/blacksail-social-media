@@ -16,7 +16,7 @@ const key=new THREE.DirectionalLight('#ffffff',2.1);key.position.set(-5,9,14);ke
 const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.30,color:'#04333f'}));fl.position.z=-.12;fl.receiveShadow=true;sc.add(fl);
 const VW=9.5,VH=9.3,CY=-.88,N=54;
 const tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
-const sheets=V.map((v,i)=>{const k=1.35,c=document.createElement('canvas');c.width=VW*100*k;c.height=VH*100*k;const g=c.getContext('2d');g.scale(k,k);drawVoucher(g,VW*100,VH*100,v,{rows:'how',big:1.06});
+const sheets=V.map((v,i)=>{const k=1.35,c=document.createElement('canvas');c.width=VW*100*k;c.height=VH*100*k;const g=c.getContext('2d');g.scale(k,k);drawVoucher(g,VW*100,VH*100,v,{rows:'how',big:.93});
   const b=document.createElement('canvas');b.width=VW*60;b.height=VH*60;const g2=b.getContext('2d');g2.scale(.6,.6);paper(g2,VW*100,VH*100,v.n===2?'#1a2c5c':'#f3f7f8',9,25);g2.globalCompositeOperation='source-atop';waves(g2,0,0,VW*100,VH*100,v.wave,.35,12);
   const geo=new THREE.PlaneGeometry(VW,VH,N,N);const base=geo.attributes.position.array.slice();
   const mk=(t,side)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex(t),alphaTest:.5,side,roughness:.86,envMapIntensity:.7}));m.castShadow=side===THREE.FrontSide;m.receiveShadow=true;m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:m.material.map,alphaTest:.5,side:THREE.DoubleSide});return m};
