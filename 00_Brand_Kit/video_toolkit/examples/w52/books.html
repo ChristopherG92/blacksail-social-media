@@ -1,0 +1,111 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>
+body{background:linear-gradient(128deg,#C4F3D8 0%,#C4F3D8 38%,#D8F9E6 38.1%,#D8F9E6 74%,#CDF6DF 74.1%);color:#0A1124}
+.h{left:64px;right:64px;top:228px;font-weight:800;font-size:92px;line-height:1.02;letter-spacing:-4px}
+.h small{display:block;font-size:44px;letter-spacing:-1.2px;font-weight:700;color:#0A1124;opacity:.72;margin-bottom:14px}
+#cnt{left:806px;top:782px;width:252px;white-space:nowrap;font-weight:800}
+#num{font-size:216px;line-height:.86;letter-spacing:-12px;transform-origin:0 100%}
+#lab{font-size:41px;line-height:1.04;letter-spacing:-1.5px;margin-top:20px}
+#go{display:inline-block;margin-top:26px;background:#0A1124;color:#40FF8C;font-size:52px;letter-spacing:-1.6px;padding:12px 22px 14px;border-radius:14px;transform-origin:0 50%}
+#end{inset:0;background:#0A1124;color:#fff}
+#end .t{left:64px;right:64px;top:560px;font-weight:800;font-size:112px;line-height:1.03;letter-spacing:-3.8px}
+#end .t b{color:#40FF8C;font-weight:800}
+#end img{position:absolute;left:64px;top:1130px;width:470px}
+#end .s{left:66px;top:1240px;font-size:34px;font-weight:600;color:#9FB2D8;letter-spacing:-.4px}
+</style></head><body>
+<div id="h1" class="ab h"><small>Finance:</small>“I feel like we haven’t done much this year.”</div>
+<div id="h2" class="ab h" style="font-size:112px;letter-spacing:-5px;line-height:1"><span id="h2a">Nobody noticed.</span></div>
+<div id="h3" class="ab h" style="font-size:112px;letter-spacing:-5px;line-height:1">That means<br>it worked.</div>
+<div id="gl" class="ab" style="inset:0"></div>
+<div id="cnt" class="ab"><div id="num">1</div><div id="lab">month-ends<br>closed.</div><div id="go">1 to go.</div></div>
+<div id="end" class="ab"><div class="ab t">Send this to<br>whoever closed<br><b>your</b> books<br>this year.</div><img src="logo_white.png"><div class="ab s">Financial clarity at scale.</div></div>
+<script type="module">
+import {THREE,C,rng,clamp,lerp,seg,eo,ei,eio,back,makeRenderer,roomEnv,canvasTex,shadowAll} from './kit3d.js';
+window.ready=false;
+const q=new URLSearchParams(location.search), W=innerWidth,H=innerHeight;
+const M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV'];
+export const LAND=[-0.4,.25,.75,1.25,1.75,2.0,2.25,2.5,2.75,3.0,3.5]; const DEC=5.5,PEN=6.25;
+await document.fonts.load('800 80px IW');
+const r=makeRenderer(W,H,{exposure:1.02,bg:null}); document.getElementById('gl').appendChild(r.domElement); r.setClearColor(0,0);
+const sc=new THREE.Scene(); roomEnv(r,sc,.55);
+const cam=new THREE.PerspectiveCamera(26,W/H,.1,200);
+const key=new THREE.DirectionalLight('#fff6e6',2.6); key.position.set(-5,15,9); key.castShadow=true; key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-7,right:7,top:10,bottom:-4,near:1,far:40}); key.shadow.radius=9;key.shadow.blurSamples=10; key.shadow.bias=-.0004; key.shadow.normalBias=.02; sc.add(key); sc.add(key.target);
+const fill=new THREE.DirectionalLight('#bfeaff',.7); fill.position.set(8,5,8); sc.add(fill);
+// wall + desk
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.ShadowMaterial({opacity:.10})); wall.position.set(0,10,-5.05); wall.receiveShadow=true; sc.add(wall);
+const desk=new THREE.Mesh(new THREE.BoxGeometry(60,3,9),new THREE.MeshStandardMaterial({color:'#13244F',roughness:.55})); desk.position.set(0,-1.5,-.6); desk.receiveShadow=true; sc.add(desk);
+// closed book
+const BW=4.5,BH=.60,BD=3.1,BU=.13;
+const pagesTex=canvasTex(256,128,(g,w,h)=>{const R=rng(8);g.fillStyle='#f4efe2';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.fillStyle=`rgba(120,100,70,${.08+R()*.2})`;g.fillRect(0,R()*h,w,1)}});
+function spineTex(txt,fg,band){return canvasTex(1500,200,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle=band;for(const x of [96,128,w-140,w-108])g.fillRect(x,0,x%2?12:14,h);g.fillStyle=fg;g.font='800 132px IW';g.textAlign='center';g.textBaseline='middle';try{g.letterSpacing='14px'}catch(e){}g.fillText(txt,w/2,h/2+8)})}
+const PAL=[['#14264F','#ffffff',C.cyan],['#17C4EA','#0A1124','#0A1124'],['#25D873','#0A1124','#0A1124'],['#f7f9fc','#0A1124','#17C4EA']];
+function coverShape(){const s=new THREE.Shape(),t=.055,zb=-BD/2,zf=BD/2; // (z,y) cross-section, C-profile
+  s.moveTo(zb,0);s.lineTo(zf,0);s.quadraticCurveTo(zf+2*BU,BH/2,zf,BH);s.lineTo(zb,BH);s.lineTo(zb,BH-t);s.lineTo(zf-.06,BH-t);s.quadraticCurveTo(zf-.06+BU,BH/2,zf-.06,t);s.lineTo(zb,t);s.closePath();return s}
+const coverG=new THREE.ExtrudeGeometry(coverShape(),{depth:BW,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,curveSegments:60}); coverG.rotateY(-Math.PI/2); coverG.translate(BW/2,0,0);
+// after rotateY(-90): shape x(z)-> z ; extrude -> -x
+const spineG=new THREE.PlaneGeometry(BW,BH-.03,1,40); {const p=spineG.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/(BH/2);p.setZ(i,BU*(1-y*y))}spineG.computeVertexNormals();spineG.translate(0,BH/2,BD/2+.016)}
+const noise=canvasTex(256,256,(g,w,h)=>{const R=rng(5);const d=g.createImageData(w,h);for(let i=0;i<w*h;i++){const v=150+R()*80;d.data.set([v,v,v,255],i*4)}g.putImageData(d,0,0)},{srgb:false,repeat:true}); noise.repeat.set(3,3);
+function book(i){const g=new THREE.Group(),[col,fg,band]=PAL[i%4];
+  const cm=new THREE.MeshStandardMaterial({color:col,roughness:.62,bumpMap:noise,bumpScale:.35});
+  g.add(new THREE.Mesh(coverG,cm));
+  const pg=new THREE.Mesh(new THREE.BoxGeometry(BW-.16,BH-.12,BD-.14),new THREE.MeshStandardMaterial({map:pagesTex,roughness:.95})); pg.position.set(0,BH/2,-.06); g.add(pg);
+  const st=new THREE.Mesh(spineG,new THREE.MeshStandardMaterial({map:spineTex(M[i],fg,band),transparent:true,roughness:1,envMapIntensity:.15,polygonOffset:true,polygonOffsetFactor:-2})); g.add(st);
+  shadowAll(g); st.castShadow=false; return g}
+const R=rng(41); const off=M.map((_,i)=>({x:(R()-.5)*.34,z:(R()-.5)*.16,r:(R()-.5)*.085}));
+const tower=new THREE.Group(); sc.add(tower); const TX=-1.12; const books=M.map((_,i)=>{const b=book(i);tower.add(b);return b});
+// open DEC ledger
+const dec=new THREE.Group(); sc.add(dec); const PWID=2.35,PD=3.1;
+const prof=u=>.30*(1-Math.exp(-9*u))*(1-.62*u)+.05; // page height gutter->edge
+function pageTex(left){return canvasTex(1000,1320,(g,w,h)=>{g.fillStyle='#fffdf6';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(left?w:0,0,left?w-190:190,0);gr.addColorStop(0,'rgba(60,70,100,.42)');gr.addColorStop(1,'rgba(60,70,100,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(23,150,190,.38)';g.lineWidth=4;for(let y=(left?690:210);y<h-60;y+=118){g.beginPath();g.moveTo(70,y);g.lineTo(w-70,y);g.stroke()}
+  if(left){g.fillStyle='#0A1124';g.font='800 400px IW';g.textAlign='center';g.textBaseline='middle';try{g.letterSpacing='-14px'}catch(e){}g.fillText('DEC',w/2-14,350)}
+  else{g.strokeStyle='rgba(230,70,70,.55)';g.lineWidth=4;g.beginPath();g.moveTo(170,40);g.lineTo(170,h-40);g.stroke()}})}
+for(const s of [-1,1]){const sh=new THREE.Shape();sh.moveTo(0,0);const N=26;for(let k=0;k<=N;k++){const u=k/N;sh.lineTo(s*u*PWID,prof(u))}sh.lineTo(s*PWID,0);sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:PD,bevelEnabled:false});g.translate(0,.06,-PD/2);dec.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:pagesTex,roughness:.95,side:THREE.DoubleSide})));
+  const tg=new THREE.PlaneGeometry(PWID,PD,30,1);tg.rotateX(-Math.PI/2);const p=tg.attributes.position,uv=tg.attributes.uv;for(let i=0;i<p.count;i++){const u=(p.getX(i)+PWID/2)/PWID;const uu=s>0?u:1-u;p.setX(i,s>0?u*PWID:-(1-u)*PWID);p.setY(i,prof(uu)+.066)}tg.computeVertexNormals();
+  dec.add(new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:pageTex(s<0),roughness:.9})));}
+const cv=new THREE.Mesh(new THREE.BoxGeometry(PWID*2+.22,.07,PD+.2),new THREE.MeshStandardMaterial({color:'#14264F',roughness:.6,bumpMap:noise,bumpScale:.3}));cv.position.y=.035;dec.add(cv);
+// pen
+const pen=new THREE.Group();{const m=(c,ro=.3,me=0)=>new THREE.MeshStandardMaterial({color:c,roughness:ro,metalness:me});
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,1.25,28),m('#17C4EA'));const cap=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.72,28),m('#0A1124'));cap.position.y=.95;
+ const ring=new THREE.Mesh(new THREE.CylinderGeometry(.104,.104,.07,28),m('#25D873'));ring.position.y=.6;const tip=new THREE.Mesh(new THREE.ConeGeometry(.085,.3,28),m('#cfd6e4',.25,.8));tip.rotation.x=Math.PI;tip.position.y=-.77;const clip=new THREE.Mesh(new THREE.BoxGeometry(.04,.55,.03),m('#cfd6e4',.25,.8));clip.position.set(0,1.0,.115);
+ pen.add(b,cap,ring,tip,clip);pen.scale.setScalar(1.12)}sc.add(pen);
+shadowAll(dec);shadowAll(pen);
+const GR=120;
+function landed(t){let n=0;for(const l of LAND)if(t>=l)n++;return n}
+function sway(t){ // tower lean (radians-ish shear), damped, kicked by each landing
+  let a=0;for(let i=1;i<LAND.length;i++){const d=t-LAND[i];if(d>0){const k=i===10?.30:.010+.006*i;const w=i===10?6.4:15;const z=i===10?1.15:5;a+=k*Math.exp(-d*z)*Math.sin(d*w)*(i%2?1:-1)}}
+  const d=t-DEC;if(d>0)a+=.035*Math.exp(-d*4)*Math.sin(d*13);return a}
+function shake(t){let s=0;for(let i=0;i<LAND.length;i++){const d=t-LAND[i];if(d>=0&&d<.3)s+=(.02+.006*i)*Math.exp(-d*16)*Math.cos(d*70)}const d=t-DEC;if(d>=0&&d<.3)s+=.05*Math.exp(-d*14)*Math.cos(d*60);return s}
+const $=id=>document.getElementById(id);
+function show(el,o,y=0,s=1){el.style.opacity=o;el.style.transform=`translateY(${y}px) scale(${s})`}
+window.render=t=>{
+  const n=M.length,sw=sway(t);
+  const px=(h)=>{const k=h/(n*BH);return sw*k*k*4.2};
+  for(let i=0;i<n;i++){const b=books[i],L=LAND[i],yb=i*BH;let y=yb,rz=0,ry=off[i].r;
+    let fx=0;if(t<L){const u=(L-t)/.46,am=1-.055*i;fx=-9.2*u;y=yb+am*(3.0*u-2.3*u*u);rz=.17*Math.min(1,u*1.6)*(1-.05*i);ry+=.22*Math.min(1,u)}
+    const sq=t>=L?1-.10*Math.exp(-(t-L)*18)*Math.cos((t-L)*40):1;
+    // small ripple through lower books on each landing
+    b.visible=t>L-.56;b.position.set(TX+off[i].x+fx+(t>=L?px(yb):0),y,off[i].z);b.rotation.set(0,ry,rz-(t>=L?sw*(yb/(n*BH))*.75:0));b.scale.set(1,sq,1)}
+  const top=n*BH;{const d=DEC-t;let y=top;let rx=0,dfx=0;if(d>0){const u=d/.8;dfx=-9.4*u;y=top+1.15*u-.85*u*u;rx=-.05*Math.min(1,d*3)}dec.visible=d<.95;const sq=d<=0?1-.12*Math.exp(d*12)*Math.cos(d*34):1;
+    dec.position.set(TX+.02+dfx+(d<=0?px(top):0),y,.06);dec.rotation.set(rx,.05,d<=0?-sw*.7:0);dec.scale.set(1,sq,1)}
+  {const d=PEN-t;const u=Math.max(0,-d);let y=top+.42;let bounce=0,pfx=0;if(d>0){const u=d/.5;pfx=7.2*u;y+=1.5*u-1.1*u*u}else bounce=.22*Math.abs(Math.sin(u*13))*Math.exp(-u*7);
+    pen.visible=d<.62;pen.position.set(TX+1.32+pfx+(d<=0?px(top):0),y+bounce,.35);pen.rotation.set(Math.PI/2-.02+ (d>0?d*2.4:0),0,-.62+ (d>0?d*1.8:.10*Math.exp(-u*5)*Math.sin(u*11)),'YXZ');}
+  // camera: rises with the stack, then cranes up to look down on DEC
+  const grow=eio(seg(t,.1,3.6)),crane=eio(seg(t,4.6,6.7)),drift=seg(t,6.7,10.8);
+  const cy=lerp(lerp(3.0,5.2,grow),16.2,crane)+drift*.5,cz=lerp(lerp(29.4,30.8,grow),29.6,crane)-drift*.9,cx=lerp(2.2,1.1,crane);
+  const ty=lerp(lerp(3.62,3.72,grow),3.98,crane);
+  cam.position.set(cx,cy+shake(t),cz);cam.lookAt(lerp(lerp(-.32,-.14,grow),-.10,crane),ty+shake(t)*.8,0);key.target.position.set(0,ty-1,0);
+  if(t<11.2)r.render(sc,cam);
+  // overlays
+  const c=Math.min(11,landed(t));$('num').textContent=c;$('lab').innerHTML=c===1?'month-end<br>closed.':'month-ends<br>closed.';let last=-9;for(const l of LAND)if(t>=l)last=l;const pop=1+.13*Math.exp(-(t-last)*11);$('num').style.transform=`scale(${pop})`;$('num').style.letterSpacing=c>9?'-10px':'-12px';
+  const gg=seg(t,DEC+.05,DEC+.4);$('go').style.opacity=gg>0?1:0;$('go').style.transform=`scale(${gg>0?back(gg):.6})`;
+  const o1=1-seg(t,7.15,7.35);show($('h1'),o1,-30*ei(1-o1));
+  const a2=seg(t,7.4,7.7),b2=1-seg(t,8.7,8.85);show($('h2'),Math.min(a2*1.5,1)*b2,40*(1-eo(a2))-30*ei(1-b2));
+  const a3=seg(t,8.9,9.2);show($('h3'),Math.min(a3*1.5,1),40*(1-eo(a3)));
+  const e=eio(seg(t,10.7,11.15));$('end').style.clipPath=`inset(${(1-e)*100}% 0 0 0)`;$('end').style.visibility=e>0?'visible':'hidden';
+};
+window.render(0);window.ready=true;
+</script></body></html>

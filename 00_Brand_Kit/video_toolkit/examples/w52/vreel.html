@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script><style>
+body{background:linear-gradient(150deg,#2EDBFF 0%,#38EDC3 50%,#40FF8C 100%);color:#0A1124}
+.h{font-weight:800;letter-spacing:-.052em;line-height:.98}
+#end{inset:0;background:#0A1124;color:#fff}#end img{position:absolute;left:64px;top:1290px;width:470px}
+.n{display:inline-block;transform-origin:50% 60%}
+</style></head><body><div id="h1" class="ab h" style="left:62px;top:222px;font-size:113px">Four gifts finance<br>actually wants.</div><div id="h2" class="ab h" style="left:66px;top:462px;font-size:52px;font-weight:700;letter-spacing:-.035em">None of them are socks.</div>
+<div id="gl" class="ab" style="inset:0"></div>
+<div id="end" class="ab"><div class="ab h" style="left:64px;top:470px;font-size:120px">Which one<br>would you<br>redeem first?</div><div class="ab h" id="ns" style="left:60px;top:900px;font-size:250px;letter-spacing:-.02em;color:#40FF8C;white-space:nowrap"><span class="n">1</span>&nbsp;<span class="n" style="color:#2EDBFF">2</span>&nbsp;<span class="n">3</span>&nbsp;<span class="n" style="color:#2EDBFF">4</span></div><img src="logo_white.png"><div class="ab" style="left:66px;top:1398px;font-size:34px;font-weight:600;color:#9FB2D8">Financial clarity at scale.</div></div>
+<script type="module">
+import {THREE,clamp,lerp,seg,eo,ei,eio,back,makeRenderer,roomEnv} from './kit3d.js';import {V,drawVoucher,paper,waves} from './voucher.js';
+window.ready=false;await Promise.all([800,700,600].map(w=>document.fonts.load(w+' 60px IW')));
+const W=innerWidth,H=innerHeight,r=makeRenderer(W,H,{bg:null,exposure:1.0});document.getElementById('gl').appendChild(r.domElement);r.setClearColor(0,0);
+const sc=new THREE.Scene();roomEnv(r,sc,.5);const cam=new THREE.PerspectiveCamera(22,W/H,.1,100);const Z=19.2/(2*Math.tan(11*Math.PI/180));cam.position.set(0,0,Z);cam.lookAt(0,0,0); // 1 unit = 100 px at z=0
+const key=new THREE.DirectionalLight('#ffffff',2.1);key.position.set(-5,9,14);key.castShadow=true;key.shadow.mapSize.set(1500,1500);Object.assign(key.shadow.camera,{left:-8,right:8,top:12,bottom:-10,near:1,far:40});key.shadow.radius=7;key.shadow.blurSamples=9;key.shadow.bias=-.0006;key.shadow.normalBias=.02;sc.add(key);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.30,color:'#04333f'}));fl.position.z=-.12;fl.receiveShadow=true;sc.add(fl);
+const VW=9.5,VH=9.3,CY=-.88,N=54;
+const tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+const sheets=V.map((v,i)=>{const k=1.35,c=document.createElement('canvas');c.width=VW*100*k;c.height=VH*100*k;const g=c.getContext('2d');g.scale(k,k);drawVoucher(g,VW*100,VH*100,v,{rows:'how',big:1.06});
+  const b=document.createElement('canvas');b.width=VW*60;b.height=VH*60;const g2=b.getContext('2d');g2.scale(.6,.6);paper(g2,VW*100,VH*100,v.n===2?'#1a2c5c':'#f3f7f8',9,25);g2.globalCompositeOperation='source-atop';waves(g2,0,0,VW*100,VH*100,v.wave,.35,12);
+  const geo=new THREE.PlaneGeometry(VW,VH,N,N);const base=geo.attributes.position.array.slice();
+  const mk=(t,side)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex(t),alphaTest:.5,side,roughness:.86,envMapIntensity:.7}));m.castShadow=side===THREE.FrontSide;m.receiveShadow=true;m.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:m.material.map,alphaTest:.5,side:THREE.DoubleSide});return m};
+  const G=new THREE.Group();G.add(mk(c,THREE.FrontSide),mk(b,THREE.BackSide));sc.add(G);return{G,geo,base}});
+const T=[2.75,5.25,7.75],END=10.3,D=.95; const ROT=[-.026,.10,-.075,.13];
+const dx=-.42,dy=.9076;
+function curl(s,p){const a=s.geo.attributes.position.array,b=s.base,R=1.25-.35*p;const sm=-(Math.abs(dx)*VW/2+dy*VH/2),sM=-sm;const c=lerp(sm-.02,sM*1.05,p);
+  for(let i=0;i<a.length;i+=3){const x=b[i],y=b[i+1],q=x*dx+y*dy;let nq=q,z=0;if(q<c){const ar=c-q,th=ar/R;if(th<Math.PI){nq=c-R*Math.sin(th);z=R*(1-Math.cos(th))}else{nq=c+(ar-Math.PI*R);z=2*R}}a[i]=x+(nq-q)*dx;a[i+1]=y+(nq-q)*dy;a[i+2]=z}
+  s.geo.attributes.position.needsUpdate=true;s.geo.computeVertexNormals()}
+const $=i=>document.getElementById(i);const last=sheets.map(()=>-1);
+window.render=t=>{
+  let top=0;for(const x of T)if(t>=x+.12)top++;
+  sheets.forEach((s,i)=>{const tt=T[i]??99,u=clamp((t-tt)/D),pre=clamp((t-(tt-.55))/.55); // little corner lift before the tear
+    const p=u>0?.10+.9*eio(clamp(u*1.05)):.10*eio(pre)*(i<3?1:0); if(p!==last[i]){curl(s,p);last[i]=p}
+    const rank=i-Math.min(i,(t>=tt)?i:T.filter(x=>t>=x+.05).length); // sheets above me still on the pile
+    const prev=i===0?-9:T[i-1];const set=i===0?1:back(seg(t,prev+.2,prev+.75));
+    const rz=lerp(ROT[i],[-.026,.018,-.02,.024][i],set),fly=ei(clamp((u-.18)/.82));
+    s.G.position.set(lerp([0,.18,-.12,.22][i],0,set)-6.5*fly,CY+lerp([0,-.12,.1,.12][i],0,set)+17*fly,-.02*i+ (u>0?.05+3.2*fly:0));
+    s.G.rotation.set(0,0,rz+.55*fly);const sc2=1+.018*Math.exp(-Math.max(0,t-prev-.45)*5)*(i>0&&t>prev+.3?1:0);s.G.scale.setScalar(sc2);s.G.visible=u<1});
+  {const a=seg(t,.7,1.05);$('h2').style.opacity=a>0?1:0;$('h2').style.transformOrigin='0 50%';$('h2').style.transform=`scale(${a>0?back(a):.6})`;const st=[0,...T].filter(x=>t>=x).pop();cam.position.z=Z*(1-.028*eo((t-st)/2.6));}
+  if(t<END+.5)r.render(sc,cam);
+  const e=eio(seg(t,END,END+.45));$('end').style.clipPath=`inset(${(1-e)*100}% 0 0 0)`;$('end').style.visibility=e>0?'visible':'hidden';
+  document.querySelectorAll('.n').forEach((n,i)=>{const a=seg(t,END+.55+i*.16,END+.85+i*.16);n.style.opacity=a>0?1:0;n.style.transform=`scale(${a>0?back(a):.5})`});
+};
+window.render(0);window.ready=true;
+</script></body></html>
